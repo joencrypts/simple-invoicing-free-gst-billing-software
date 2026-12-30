@@ -170,10 +170,13 @@ def get_dashboard_metrics(
 
     # --- Receivables (shares the canonical dues definition) --------------
     due_invoices, summaries, _ = outstanding_due_invoices(db, company_id, eager_load=False)
-    paid_count = partial_count = unpaid_count = 0
+    paid_count = partial_count = unpaid_count = credited_count = 0
     for summary in summaries.values():
         if summary.payment_status == "paid":
-            paid_count += 1
+            if summary.paid_amount == 0 and summary.tds_amount == 0 and summary.credited_amount > 0:
+                credited_count += 1
+            else:
+                paid_count += 1
         elif summary.payment_status == "partial":
             partial_count += 1
         else:
@@ -196,6 +199,7 @@ def get_dashboard_metrics(
         paid_count=paid_count,
         partial_count=partial_count,
         unpaid_count=unpaid_count,
+        credited_count=credited_count,
     )
 
     # --- Payments --------------------------------------------------------

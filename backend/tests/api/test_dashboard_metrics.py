@@ -66,6 +66,47 @@ def test_dashboard_metrics_aggregates_across_all_invoices(client):
     assert "Low Stock Widget" in top_names
 
 
+def test_dashboard_counts_credit_only_settlements_separately(client):
+    product = _create_product(client, "DASH-CREDIT", "Returned widget", 500, initial_quantity=10)
+    ledger = _create_ledger(client, "Returns customer")
+
+    # Each bill starts at 1,000. Only the first is settled entirely by a return.
+    for paid, returned, status in [
+        (0, 2, "paid"), (500, 1, "paid"), (0, 1, "unpaid"), (500, 0, "partial"),
+    ]:
+        sale = client.post("/api/invoices/", json={
+            "voucher_type": "sales", "ledger_id": ledger,
+            "items": [{"product_id": product, "quantity": 2, "unit_price": 500, "gst_rate": 0}],
+        })
+        assert sale.status_code == 200, sale.text
+        invoice = sale.json()
+        if paid:
+            payment = client.post("/api/payments/", json={
+                "ledger_id": ledger, "voucher_type": "receipt", "amount": paid, "mode": "cash",
+                "invoice_allocations": [{"invoice_id": invoice["id"], "allocated_amount": paid}],
+            })
+            assert payment.status_code == 200, payment.text
+        if returned:
+            note = client.post("/api/credit-notes/", json={
+                "ledger_id": ledger, "credit_note_type": "return", "direction": "outward",
+                "invoice_ids": [invoice["id"]],
+                "items": [{
+                    "invoice_id": invoice["id"], "invoice_item_id": invoice["items"][0]["id"],
+                    "quantity": returned,
+                }],
+            })
+            assert note.status_code == 201, note.text
+        assert client.get(f"/api/invoices/{invoice['id']}").json()["payment_status"] == status
+
+    response = client.get("/api/dashboard/metrics")
+    assert response.status_code == 200, response.text
+    counts = response.json()["receivables"]
+    assert counts["paid_count"] == 1
+    assert counts["credited_count"] == 1
+    assert counts["partial_count"] == 1
+    assert counts["unpaid_count"] == 1
+
+
 def test_dashboard_metrics_empty_company(client):
     res = client.get("/api/dashboard/metrics")
     assert res.status_code == 200, res.text

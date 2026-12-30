@@ -5759,6 +5759,10 @@ a.invoice-row {
   stroke: var(--danger);
 }
 
+.donut__arc--credited {
+  stroke: var(--muted);
+}
+
 .donut__total {
   fill: var(--text);
   font-size: 26px;
@@ -5811,6 +5815,10 @@ a.invoice-row {
 
 .donut__legend-swatch--unpaid {
   background: var(--danger);
+}
+
+.donut__legend-swatch--credited {
+  background: var(--muted);
 }
 
 /* Top products ---------------------------------------------- */

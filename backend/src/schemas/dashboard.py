@@ -30,6 +30,7 @@ class ReceivablesMetrics(BaseModel):
     paid_count: int
     partial_count: int
     unpaid_count: int
+    credited_count: int
 
 
 class PaymentsMetrics(BaseModel):

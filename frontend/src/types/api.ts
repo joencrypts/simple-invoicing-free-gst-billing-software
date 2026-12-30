@@ -1609,6 +1609,7 @@ export type DashboardMetrics = {
     paid_count: number;
     partial_count: number;
     unpaid_count: number;
+    credited_count: number;
   };
   payments: {
     received_total: number;

@@ -3,7 +3,8 @@ import { StaticRouter } from 'react-router-dom/server';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DashboardPage from './DashboardPage';
-import { allDatesCopy, averageInvoiceCopy, netSalesCopy } from '../utils/dashboardCopy';
+import { PaymentStatusDonut } from '../components/DashboardCharts';
+import { allDatesCopy, averageInvoiceCopy, dashboardStatusLabel, netSalesCopy } from '../utils/dashboardCopy';
 
 vi.hoisted(() => {
   vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
@@ -65,5 +66,27 @@ describe('Dashboard period', () => {
     expect(averageInvoiceCopy(0)).toBe('No sales invoices yet.');
     expect(averageInvoiceCopy(1)).toBe('Average of 1 sales invoice, before credit notes.');
     expect(averageInvoiceCopy(3)).toBe('Average of 3 sales invoices, before credit notes.');
+  });
+});
+
+describe('Dashboard payment status', () => {
+  it('only labels bills fully settled by credit notes as Credited', () => {
+    const bill = { payment_status: 'paid', paid_amount: 0, credited_amount: 682.5 } as const;
+    expect(dashboardStatusLabel(bill)).toBe('Credited');
+    expect(dashboardStatusLabel({ ...bill, tds_amount: 0 })).toBe('Credited');
+    expect(dashboardStatusLabel({ ...bill, tds_amount: 25 })).toBe('Paid');
+    expect(dashboardStatusLabel({ ...bill, paid_amount: 500 })).toBe('Paid');
+    expect(dashboardStatusLabel({ payment_status: 'paid', paid_amount: 500 })).toBe('Paid');
+    expect(dashboardStatusLabel({ ...bill, payment_status: 'unpaid' })).toBe('Unpaid');
+    expect(dashboardStatusLabel({ ...bill, payment_status: 'partial', paid_amount: 50 })).toBe('Part paid');
+  });
+
+  it('includes credits in the donut total and keeps the legend row at zero', () => {
+    const donut = (credited: number) => renderToStaticMarkup(
+      <PaymentStatusDonut paid={1} partial={0} unpaid={1} credited={credited} />,
+    );
+    expect(donut(1)).toContain('class="donut__total">3</text>');
+    expect(donut(1)).toContain('donut__arc--credited');
+    expect(donut(0)).toContain('<span>Credited</span><strong>0</strong>');
   });
 });

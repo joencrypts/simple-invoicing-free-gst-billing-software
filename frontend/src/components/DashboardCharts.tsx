@@ -108,17 +108,18 @@ type PaymentStatusDonutProps = {
   paid: number;
   partial: number;
   unpaid: number;
+  credited: number;
 };
 
 const DONUT_SEGMENTS = [
   { key: 'paid', label: 'Paid', className: 'donut__legend-swatch--paid' },
   { key: 'partial', label: 'Partial', className: 'donut__legend-swatch--partial' },
   { key: 'unpaid', label: 'Unpaid', className: 'donut__legend-swatch--unpaid' },
+  { key: 'credited', label: 'Credited', className: 'donut__legend-swatch--credited' },
 ] as const;
 
-export function PaymentStatusDonut({ paid, partial, unpaid }: PaymentStatusDonutProps) {
-  const counts = { paid, partial, unpaid };
-  const total = paid + partial + unpaid;
+export function PaymentStatusDonut(counts: PaymentStatusDonutProps) {
+  const total = DONUT_SEGMENTS.reduce((sum, segment) => sum + counts[segment.key], 0);
   const radius = 52;
   const stroke = 18;
   const circumference = 2 * Math.PI * radius;

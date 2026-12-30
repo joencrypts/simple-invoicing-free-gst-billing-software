@@ -13,7 +13,7 @@ import InvoicePreview from '../components/InvoicePreview';
 import { MonthlyTrendChart, PaymentStatusDonut, TopProductsBars } from '../components/DashboardCharts';
 import { useFY } from '../context/FYContext';
 import type { DashboardMetrics, InventoryRow, Invoice, PaginatedInventoryOut } from '../types/api';
-import { allDatesCopy, averageInvoiceCopy, netSalesCopy } from '../utils/dashboardCopy';
+import { allDatesCopy, averageInvoiceCopy, dashboardStatusLabel, netSalesCopy } from '../utils/dashboardCopy';
 import formatCurrency, { formatCompactCurrency, plural } from '../utils/formatting';
 import { formatInvoiceDateLabel } from '../utils/invoiceDueDate.ts';
 import { lowStockCard, needsStockAttention } from '../utils/stockAttention';
@@ -28,13 +28,6 @@ function normalizeInventoryRows(payload: PaginatedInventoryOut | InventoryRow[] 
   }
   return [];
 }
-
-/* The API's raw values ("unpaid") read as a field name in a row of prose. */
-const PAYMENT_STATUS_LABEL: Record<Invoice['payment_status'], string> = {
-  paid: 'Paid',
-  partial: 'Part paid',
-  unpaid: 'Unpaid',
-};
 
 export default function DashboardPage() {
   const { activeFY } = useFY();
@@ -272,6 +265,7 @@ export default function DashboardPage() {
               paid={metrics.receivables.paid_count}
               partial={metrics.receivables.partial_count}
               unpaid={metrics.receivables.unpaid_count}
+              credited={metrics.receivables.credited_count ?? 0}
             />
           )}
         </article>
@@ -371,7 +365,7 @@ export default function DashboardPage() {
                         {' · '}
                         {formatInvoiceDateLabel(invoice.invoice_date)}
                         {' · '}
-                        {PAYMENT_STATUS_LABEL[invoice.payment_status]}
+                        {dashboardStatusLabel(invoice)}
                       </span>
                     </div>
                     <span className="invoice-row__price">{formatCurrency(invoice.total_amount, currencyCode)}</span>

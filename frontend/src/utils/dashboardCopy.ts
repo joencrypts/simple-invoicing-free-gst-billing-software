@@ -1,3 +1,4 @@
+import type { Invoice } from '../types/api';
 import { plural } from './formatting';
 import { fyName } from './fyDateWarning';
 
@@ -16,4 +17,24 @@ export function netSalesCopy(salesInvoiceCount: number): string {
 export function averageInvoiceCopy(salesInvoiceCount: number): string {
   if (salesInvoiceCount === 0) return 'No sales invoices yet.';
   return `Average of ${plural(salesInvoiceCount, 'sales invoice')}, before credit notes.`;
+}
+
+/* The API's raw values ("unpaid") read as a field name in a row of prose. */
+const PAYMENT_STATUS_LABEL: Record<Invoice['payment_status'], string> = {
+  paid: 'Paid',
+  partial: 'Part paid',
+  unpaid: 'Unpaid',
+};
+
+type DashboardPayment = Pick<Invoice, 'payment_status' | 'paid_amount' | 'tds_amount' | 'credited_amount'>;
+
+/** A credit note can settle a bill without a payment or tax withheld. */
+export function dashboardStatusLabel(invoice: DashboardPayment): string {
+  if (
+    invoice.payment_status === 'paid' && invoice.paid_amount === 0 &&
+    (invoice.tds_amount ?? 0) === 0 && (invoice.credited_amount ?? 0) > 0
+  ) {
+    return 'Credited';
+  }
+  return PAYMENT_STATUS_LABEL[invoice.payment_status];
 }
